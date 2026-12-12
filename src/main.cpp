@@ -4,6 +4,7 @@
 #include <QGuiApplication>
 #include <QIcon>
 #include <QKeySequence>
+#include <QLoggingCategory>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQuickStyle>
@@ -17,14 +18,20 @@
 #include "translator.h"
 
 int main(int argc, char *argv[]) {
+    // Matches the window to omarchy-mdview.desktop, so the compositor (Wayland app_id)
+    // and the launcher pick up the installed icon. Set before the application is
+    // constructed, so Qt registers the app ID with the portal before anything else
+    // talks to it (otherwise qt.qpa.services warns the ID is already associated).
+    QGuiApplication::setDesktopFileName("omarchy-mdview");
+    // The portal can still win that race (it then derives the same app ID from the
+    // systemd scope), so the harmless "Failed to register with host portal" line
+    // from that one category is not printed.
+    QLoggingCategory::setFilterRules(QStringLiteral("qt.qpa.services.warning=false"));
     QGuiApplication app(argc, argv);
     app.setApplicationName("omarchy-mdview");
-    app.setApplicationVersion("0.1.0");
+    app.setApplicationVersion("0.1.1");
 
-    // Matches the window to omarchy-mdview.desktop, so the compositor (Wayland app_id)
-    // and the launcher pick up the installed icon. The compiled-in copy covers
-    // a run from build/, and needs qt6-svg's icon engine.
-    app.setDesktopFileName("omarchy-mdview");
+    // The compiled-in icon covers a run from build/, and needs qt6-svg's icon engine.
     app.setWindowIcon(QIcon::fromTheme("omarchy-mdview", QIcon(":/omarchy-mdview.svg")));
 
     QQuickStyle::setStyle("Material");
