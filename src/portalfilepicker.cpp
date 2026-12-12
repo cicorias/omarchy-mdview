@@ -78,7 +78,7 @@ PortalFileFilter markdownFilter() {
 }
 
 QString portalToken() {
-    return QStringLiteral("mdview_%1").arg(QRandomGenerator::global()->generate());
+    return QStringLiteral("omarchy_mdview_%1").arg(QRandomGenerator::global()->generate());
 }
 
 QByteArray portalPathBytes(const QString &path) {

@@ -13,10 +13,30 @@ It never changes a file. To edit one, right-click it (or press Menu) to open
 its folder in the file manager, open it in the default app for Markdown, or
 pick any app installed for Markdown or text, VS Code included.
 
+## Install
+
+On Omarchy, once the package is published:
+
 ```sh
-mdview ~/notes            # a folder, with its README open
-mdview ~/notes/todo.md    # a file, with its folder in the navigator
-mdview                    # whatever was open last time
+omarchy-pkg-add omarchy-mdview
+```
+
+Or build the latest release from source into `~/.local`, on Omarchy or any
+Arch system:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/cicorias/omarchy-mdview/main/install.sh | bash
+```
+
+Add `-s -- --version v0.1.0` after `bash` for a particular release, or
+`-s -- --uninstall` to remove it again. Run it again to update.
+
+## Use
+
+```sh
+omarchy-mdview ~/notes            # a folder, with its README open
+omarchy-mdview ~/notes/todo.md    # a file, with its folder in the navigator
+omarchy-mdview                    # whatever was open last time
 ```
 
 ## Shortcuts

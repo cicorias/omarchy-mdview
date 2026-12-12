@@ -31,7 +31,7 @@ QColor mix(const QColor &a, const QColor &b, qreal amount) {
 Backend::Backend(Theme *theme, FilePicker *picker, const QString &settingsFile, const DesktopApps &apps,
                  QObject *parent)
     : QObject(parent), m_theme(theme), m_picker(picker),
-      m_settings(settingsFile.isEmpty() ? std::make_unique<QSettings>("mdview", "mdview")
+      m_settings(settingsFile.isEmpty() ? std::make_unique<QSettings>("omarchy-mdview", "omarchy-mdview")
                                         : std::make_unique<QSettings>(settingsFile, QSettings::IniFormat)),
       m_apps(apps) {
     m_zoom = qBound(0.5, m_settings->value("zoom", 1.0).toReal(), 3.0);

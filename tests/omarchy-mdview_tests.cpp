@@ -331,8 +331,8 @@ private slots:
                     appEntry("Image Viewer", "imv %F", "MimeType=image/png;").toUtf8()));
         QVERIFY(put(system.path() + "/applications/obsolete.desktop",
                     appEntry("Obsolete", "old %f", "MimeType=text/markdown;").toUtf8()));
-        QVERIFY(put(system.path() + "/applications/mdview.desktop",
-                    appEntry("Markdown Viewer", "mdview %f", "MimeType=text/markdown;").toUtf8()));
+        QVERIFY(put(system.path() + "/applications/omarchy-mdview.desktop",
+                    appEntry("Markdown Viewer", "omarchy-mdview %f", "MimeType=text/markdown;").toUtf8()));
         // The user's own entry hides the system's.
         QVERIFY(put(user.path() + "/applications/obsolete.desktop", "[Desktop Entry]\nHidden=true\n"));
         QVERIFY(put(config.path() + "/mimeapps.list",
@@ -368,7 +368,7 @@ private slots:
         QTemporaryDir dir, settings;
         makeNotes(dir.path());
         QTextDocument document;
-        Backend backend(nullptr, nullptr, settings.filePath("mdview.ini"));
+        Backend backend(nullptr, nullptr, settings.filePath("omarchy-mdview.ini"));
         backend.attachDocument(&document);
         QSignalSpy scrolls(&backend, &Backend::scrollRequested);
 
@@ -413,7 +413,7 @@ private slots:
     void opensAFileWithItsFolder() {
         QTemporaryDir dir, settings;
         makeNotes(dir.path());
-        Backend backend(nullptr, nullptr, settings.filePath("mdview.ini"));
+        Backend backend(nullptr, nullptr, settings.filePath("omarchy-mdview.ini"));
         backend.open(dir.path() + "/docs/guide.md");
         QCOMPARE(backend.rootPath(), dir.path() + "/docs");
         QCOMPARE(backend.tree()->current(), backend.tree()->rowOf(dir.path() + "/docs/guide.md"));
@@ -426,7 +426,7 @@ private slots:
         QTemporaryDir dir, settings;
         makeNotes(dir.path());
         QTextDocument document;
-        Backend backend(nullptr, nullptr, settings.filePath("mdview.ini"));
+        Backend backend(nullptr, nullptr, settings.filePath("omarchy-mdview.ini"));
         backend.attachDocument(&document);
         backend.open(dir.path() + "/alpha.md");
         QVERIFY(document.toPlainText().contains("Alpha"));
@@ -448,13 +448,13 @@ private slots:
         QTemporaryDir dir, settings;
         makeNotes(dir.path());
         {
-            Backend backend(nullptr, nullptr, settings.filePath("mdview.ini"));
+            Backend backend(nullptr, nullptr, settings.filePath("omarchy-mdview.ini"));
             QVERIFY(!backend.restore());
             backend.open(dir.path() + "/docs/guide.md");
             backend.zoomIn();
             backend.setNavigatorVisible(false);
         }
-        Backend backend(nullptr, nullptr, settings.filePath("mdview.ini"));
+        Backend backend(nullptr, nullptr, settings.filePath("omarchy-mdview.ini"));
         QVERIFY(backend.restore());
         QCOMPARE(backend.rootPath(), dir.path() + "/docs");
         QCOMPARE(backend.currentFile(), dir.path() + "/docs/guide.md");
@@ -471,7 +471,7 @@ private slots:
                     appEntry("Code", "code --reuse-window %F", "Categories=TextEditor;").toUtf8()));
         QVERIFY(put(config.path() + "/mimeapps.list", "[Default Applications]\ntext/markdown=omawrite.desktop\n"));
 
-        Backend backend(nullptr, nullptr, settings.filePath("mdview.ini"), DesktopApps({data.path()}, {config.path()}));
+        Backend backend(nullptr, nullptr, settings.filePath("omarchy-mdview.ini"), DesktopApps({data.path()}, {config.path()}));
         QStringList launched;
         QString folder;
         backend.setLauncher([&](const QString &program, const QStringList &arguments, const QString &in) {
@@ -697,7 +697,7 @@ private slots:
         Translator translator(dir.path() + "/language");
         QCoreApplication::installTranslator(&translator);
         Theme theme(dir.path());
-        Backend backend(&theme, nullptr, dir.filePath("mdview.ini"), DesktopApps({data.path()}, {data.path()}));
+        Backend backend(&theme, nullptr, dir.filePath("omarchy-mdview.ini"), DesktopApps({data.path()}, {data.path()}));
         backend.setLauncher([](const QString &, const QStringList &, const QString &) { return true; });
         backend.setUrlOpener([](const QUrl &) { return true; });
 
@@ -783,4 +783,4 @@ private slots:
 };
 
 QTEST_MAIN(MarkdownViewerTests)
-#include "mdview_tests.moc"
+#include "omarchy-mdview_tests.moc"

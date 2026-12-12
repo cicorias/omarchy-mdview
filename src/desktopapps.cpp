@@ -155,7 +155,7 @@ QList<DesktopApp> DesktopApps::markdownApps() const {
                 continue;
             seen.insert(id);
             DesktopApp app;
-            if (!parse(path, id, &app) || id == "mdview.desktop")
+            if (!parse(path, id, &app) || id == "omarchy-mdview.desktop")
                 continue;
             bool opens = false;
             for (const QString &type : app.mimeTypes)
