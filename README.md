@@ -1,0 +1,54 @@
+# Markdown Viewer
+
+![Markdown Viewer reading a folder of notes](docs/screenshot.png)
+
+Reads a folder of Markdown files the way GitHub shows them: tables, task
+lists, strikethrough, autolinks, code blocks, and quotes, in the colors of the
+Omarchy theme. A navigator on the left shows the folder's subfolders and
+Markdown files; folders with nothing to read are left out. A file that changes
+on disk is shown again as soon as it is saved, and links to other Markdown
+files and to headings open right here, with back and forward.
+
+It never changes a file. To edit one, right-click it (or press Menu) to open
+its folder in the file manager, open it in the default app for Markdown, or
+pick any app installed for Markdown or text, VS Code included.
+
+```sh
+mdview ~/notes            # a folder, with its README open
+mdview ~/notes/todo.md    # a file, with its folder in the navigator
+mdview                    # whatever was open last time
+```
+
+## Shortcuts
+
+| Key | Action |
+|-----|--------|
+| `O` | Open a folder |
+| `Shift+O` | Open a file |
+| `↑` `↓` | Move through the files |
+| `←` `→` | Close or open a folder |
+| `Enter` | Open the selected file or folder |
+| `B` | Show or hide the navigator |
+| `Space` / `Shift+Space` | Scroll down or up a page |
+| `J` `K` | Scroll down or up |
+| `G` / `Shift+G` | Go to the top or the bottom |
+| `Alt+←` `Alt+→` | Back or forward |
+| `E` | Open the file in its default app |
+| `F` | Open its folder in the file manager |
+| `Menu` / `Shift+F10` | More ways to open it |
+| `Ctrl+=` `Ctrl+-` `Ctrl+0` | Larger, smaller, or normal text |
+| `R` | Reload |
+| `?` | Show or hide the shortcuts |
+| `Q` | Quit |
+
+## Build
+
+```sh
+bin/test                                  # build and run the tests offscreen
+cmake --install build --prefix ~/.local   # put it in the app launcher
+```
+
+C++ and Qt Quick, built with CMake into one binary. Markdown is parsed by Qt's
+own GitHub dialect, so there is no browser engine. It follows the Omarchy
+theme and language live, and runs on any Linux desktop, falling back to a dark
+palette without Omarchy.
