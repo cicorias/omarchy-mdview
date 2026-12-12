@@ -39,6 +39,9 @@ omarchy-mdview ~/notes/todo.md    # a file, with its folder in the navigator
 omarchy-mdview                    # whatever was open last time
 ```
 
+Started from a terminal, it opens its window and gives the prompt straight
+back. Add `-f` (`--foreground`) to keep it attached and see its output.
+
 ## Shortcuts
 
 | Key | Action |

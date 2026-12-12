@@ -17,7 +17,56 @@
 #include "theme.h"
 #include "translator.h"
 
+#include <cstring>
+#include <fcntl.h>
+#include <unistd.h>
+
+namespace {
+
+// Started from a terminal, the app gives the shell its prompt back: it forks
+// before Qt starts any threads, the parent exits, and the child carries on in
+// its own session with stdio on /dev/null, so closing the terminal leaves the
+// window open. --foreground (-f) stays attached, to see warnings while debugging;
+// it is taken out of argv either way. The launcher's start (no terminal) and
+// `omarchy agent look` (which waits for the screenshot) are not detached.
+void detachFromTerminal(int &argc, char *argv[]) {
+    bool foreground = false;
+    int kept = 1;
+    for (int i = 1; i < argc; ++i) {
+        if (std::strcmp(argv[i], "--foreground") == 0 || std::strcmp(argv[i], "-f") == 0)
+            foreground = true;
+        else
+            argv[kept++] = argv[i];
+    }
+    argc = kept;
+    argv[argc] = nullptr;
+
+    if (foreground || qEnvironmentVariableIsSet("OMARCHY_LOOK_SCREENSHOT"))
+        return;
+    if (!isatty(STDIN_FILENO) && !isatty(STDOUT_FILENO) && !isatty(STDERR_FILENO))
+        return;
+
+    const pid_t pid = fork();
+    if (pid < 0)
+        return; // Could not fork: run attached rather than not at all.
+    if (pid > 0)
+        _exit(0);
+
+    setsid();
+    if (const int null = open("/dev/null", O_RDWR); null >= 0) {
+        dup2(null, STDIN_FILENO);
+        dup2(null, STDOUT_FILENO);
+        dup2(null, STDERR_FILENO);
+        if (null > STDERR_FILENO)
+            close(null);
+    }
+}
+
+} // namespace
+
 int main(int argc, char *argv[]) {
+    detachFromTerminal(argc, argv);
+
     // Matches the window to omarchy-mdview.desktop, so the compositor (Wayland app_id)
     // and the launcher pick up the installed icon. Set before the application is
     // constructed, so Qt registers the app ID with the portal before anything else
@@ -29,7 +78,7 @@ int main(int argc, char *argv[]) {
     QLoggingCategory::setFilterRules(QStringLiteral("qt.qpa.services.warning=false"));
     QGuiApplication app(argc, argv);
     app.setApplicationName("omarchy-mdview");
-    app.setApplicationVersion("0.1.1");
+    app.setApplicationVersion("0.1.2");
 
     // The compiled-in icon covers a run from build/, and needs qt6-svg's icon engine.
     app.setWindowIcon(QIcon::fromTheme("omarchy-mdview", QIcon(":/omarchy-mdview.svg")));
