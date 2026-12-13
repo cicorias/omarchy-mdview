@@ -17,7 +17,7 @@ set -euo pipefail
 
 repo="cicorias/omarchy-mdview"
 name="omarchy-mdview"
-deps=(cmake gcc make qt6-base qt6-declarative qt6-svg qt6-wayland xdg-desktop-portal hicolor-icon-theme)
+deps=(cmake gcc make qt6-base qt6-declarative qt6-svg qt6-wayland qt6-webengine syntax-highlighting xdg-desktop-portal hicolor-icon-theme)
 
 say() { printf '\033[1m%s\033[0m\n' "$*"; }
 fail() { printf 'error: %s\n' "$*" >&2; exit 1; }

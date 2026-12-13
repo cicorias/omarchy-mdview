@@ -11,6 +11,7 @@
 #include <memory>
 
 #include "desktopapps.h"
+#include "diagrams.h"
 #include "filetree.h"
 
 class FilePicker;
@@ -67,6 +68,8 @@ public:
     // The viewer's document, which every render goes into.
     Q_INVOKABLE void attach(QQuickTextDocument *document);
     void attachDocument(QTextDocument *document);
+    // Draws the document's Mermaid diagrams; tests wait on it.
+    Diagrams *diagrams() { return &m_diagrams; }
     // The width the text is laid out in, which wide images are scaled to.
     Q_INVOKABLE void setReadingWidth(int width);
 
@@ -135,6 +138,7 @@ private:
     std::unique_ptr<QSettings> m_settings;
     DesktopApps m_apps;
     FileTree m_tree;
+    Diagrams m_diagrams;
     QPointer<QTextDocument> m_document;
     QString m_currentFile;
     QString m_markdown;

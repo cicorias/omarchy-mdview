@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<!-- The hidden page Diagrams draws Mermaid diagrams in. It never shows: each
+     diagram is drawn to SVG, rasterized on a canvas, and handed back as PNG. -->
+<script src="qrc:/mermaid/mermaid.min.js"></script>
+<script>
+let finished = 0;
+let results = [];
+
+function finish(id, png, error) {
+  results.push({ id, png, error });
+  // Diagrams follows the title to know there is something to take.
+  document.title = "done " + ++finished;
+}
+
+// What has been drawn since the last call.
+function take() {
+  const out = results;
+  results = [];
+  return out;
+}
+
+function rasterize(svg, scale) {
+  return new Promise((resolve, reject) => {
+    // Mermaid sizes the SVG to its container; give it its natural size.
+    const doc = new DOMParser().parseFromString(svg, "image/svg+xml");
+    const root = doc.documentElement;
+    const box = (root.getAttribute("viewBox") || "").split(/[\s,]+/).map(Number);
+    const width = Math.ceil(box[2] || root.getBBox?.().width || 400);
+    const height = Math.ceil(box[3] || 300);
+    root.setAttribute("width", width);
+    root.setAttribute("height", height);
+    root.removeAttribute("style");
+    const text = new XMLSerializer().serializeToString(root);
+    const image = new Image();
+    image.onload = () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.ceil(width * scale);
+      canvas.height = Math.ceil(height * scale);
+      const context = canvas.getContext("2d");
+      context.scale(scale, scale);
+      context.drawImage(image, 0, 0, width, height);
+      resolve(canvas.toDataURL("image/png"));
+    };
+    image.onerror = () => reject(new Error("the diagram could not be drawn"));
+    image.src = "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(text)));
+  });
+}
+
+async function draw(id, source, config, scale) {
+  try {
+    mermaid.initialize(config);
+    const { svg } = await mermaid.render("diagram" + id, source);
+    finish(id, await rasterize(svg, scale), "");
+  } catch (e) {
+    finish(id, "", String((e && e.message) || e).trim().slice(0, 600));
+  } finally {
+    document.getElementById("diagram" + id)?.remove();
+    document.getElementById("ddiagram" + id)?.remove();
+  }
+}
+</script>
+</head>
+<body></body>
+</html>

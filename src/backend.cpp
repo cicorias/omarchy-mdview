@@ -57,6 +57,8 @@ Backend::Backend(Theme *theme, FilePicker *picker, const QString &settingsFile, 
     connect(&m_tree, &FileTree::rootChanged, this, &Backend::rootChanged);
     if (m_theme)
         connect(m_theme, &Theme::changed, this, [this] { render(true); });
+    // A diagram drawn shows in place of its code.
+    connect(&m_diagrams, &Diagrams::ready, this, [this] { render(true); });
 }
 
 Backend::~Backend() = default;
@@ -278,8 +280,30 @@ void Backend::render(bool samePlace) {
     style.codeBackground = mix(style.foreground, background, 0.08);
     style.border = mix(style.foreground, background, 0.22);
     style.maxImageWidth = m_readingWidth;
+
+    // Code in the theme's terminal colors, as its editors show it.
+    const QVariantMap colors = m_theme ? m_theme->colors() : QVariantMap();
+    const auto color = [&colors](const char *name, const char *fallback) {
+        const QColor value = colors.value(QLatin1String(name)).value<QColor>();
+        return value.isValid() ? value : QColor(fallback);
+    };
+    style.syntax.keyword = color("magenta", "#c678dd");
+    style.syntax.type = color("yellow", "#e5c07b");
+    style.syntax.string = color("green", "#98c379");
+    style.syntax.number = color("orange", "#d19a66");
+    style.syntax.comment = mix(style.foreground, background, 0.5);
+    style.syntax.function = color("blue", "#61afef");
+    style.syntax.builtin = color("cyan", "#56b6c2");
+    style.syntax.preprocessor = color("cyan", "#56b6c2");
+    style.syntax.error = color("red", "#e06c75");
+
+    const Diagrams::Look look{background, style.foreground, style.muted, style.accent,
+                              style.codeBackground,  style.border,     style.font.family()};
+    style.diagram = [this, look](const QString &source) { return m_diagrams.diagram(source, look); };
+
     emit aboutToRender();
-    m_hasImages = m_markdown.contains("![") || m_markdown.contains("<img", Qt::CaseInsensitive);
+    m_hasImages = m_markdown.contains("![") || m_markdown.contains("<img", Qt::CaseInsensitive)
+                  || m_markdown.contains("mermaid", Qt::CaseInsensitive);
     Markdown::render(m_document, m_markdown, style, QFileInfo(m_currentFile).absolutePath());
     emit rendered(samePlace);
 }

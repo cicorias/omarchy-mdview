@@ -12,6 +12,9 @@
   "Copied %1": "Kopierede %1",
   "Copy Path": "Kopiér sti",
   "Could not listen for the portal file picker response.": "Kunne ikke lytte efter svar fra portalens filvælger.",
+  "Diagrams can't be drawn: the Mermaid renderer didn't load.": "Diagrammer kan ikke tegnes: Mermaid-tegneren blev ikke indlæst.",
+  "Diagrams can't be drawn: the Mermaid renderer didn't start.": "Diagrammer kan ikke tegnes: Mermaid-tegneren startede ikke.",
+  "Diagrams can't be drawn: the Mermaid renderer stopped.": "Diagrammer kan ikke tegnes: Mermaid-tegneren stoppede.",
   "Forward": "Frem",
   "Go to the top": "Gå til toppen",
   "Larger or smaller text": "Større eller mindre tekst",
@@ -53,5 +56,7 @@
   "Show or hide the shortcuts": "Vis eller skjul genvejene",
   "That app is no longer installed.": "Den app er ikke længere installeret.",
   "The XDG desktop portal file chooser is not available.": "XDG-skrivebordsportalens filvælger er ikke tilgængelig.",
-  "The portal file picker failed: %1": "Portalens filvælger fejlede: %1"
+  "The diagram could not be drawn.": "Diagrammet kunne ikke tegnes.",
+  "The portal file picker failed: %1": "Portalens filvælger fejlede: %1",
+  "This diagram can't be drawn: %1": "Dette diagram kan ikke tegnes: %1"
 }

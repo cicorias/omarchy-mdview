@@ -12,6 +12,9 @@
   "Copied %1": "Copied %1",
   "Copy Path": "Copy Path",
   "Could not listen for the portal file picker response.": "Could not listen for the portal file picker response.",
+  "Diagrams can't be drawn: the Mermaid renderer didn't load.": "Diagrams can't be drawn: the Mermaid renderer didn't load.",
+  "Diagrams can't be drawn: the Mermaid renderer didn't start.": "Diagrams can't be drawn: the Mermaid renderer didn't start.",
+  "Diagrams can't be drawn: the Mermaid renderer stopped.": "Diagrams can't be drawn: the Mermaid renderer stopped.",
   "Forward": "Forward",
   "Go to the top": "Go to the top",
   "Larger or smaller text": "Larger or smaller text",
@@ -53,5 +56,7 @@
   "Show or hide the shortcuts": "Show or hide the shortcuts",
   "That app is no longer installed.": "That app is no longer installed.",
   "The XDG desktop portal file chooser is not available.": "The XDG desktop portal file chooser is not available.",
-  "The portal file picker failed: %1": "The portal file picker failed: %1"
+  "The diagram could not be drawn.": "The diagram could not be drawn.",
+  "The portal file picker failed: %1": "The portal file picker failed: %1",
+  "This diagram can't be drawn: %1": "This diagram can't be drawn: %1"
 }

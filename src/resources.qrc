@@ -4,5 +4,7 @@
         <file alias="omarchy-mdview.svg">../share/omarchy-mdview.svg</file>
         <file alias="i18n/en.json">i18n/en.json</file>
         <file alias="i18n/da.json">i18n/da.json</file>
+        <file alias="mermaid/draw.html">mermaid/draw.html</file>
+        <file alias="mermaid/mermaid.min.js">mermaid/mermaid.min.js</file>
     </qresource>
 </RCC>

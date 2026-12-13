@@ -76,9 +76,12 @@ int main(int argc, char *argv[]) {
     // systemd scope), so the harmless "Failed to register with host portal" line
     // from that one category is not printed.
     QLoggingCategory::setFilterRules(QStringLiteral("qt.qpa.services.warning=false"));
+    // Mermaid diagrams are drawn in a hidden Qt WebEngine page, which has to be
+    // allowed to share the window's graphics context before the app exists.
+    QCoreApplication::setAttribute(Qt::AA_ShareOpenGLContexts);
     QGuiApplication app(argc, argv);
     app.setApplicationName("omarchy-mdview");
-    app.setApplicationVersion("0.1.2");
+    app.setApplicationVersion("0.2.0");
 
     // The compiled-in icon covers a run from build/, and needs qt6-svg's icon engine.
     app.setWindowIcon(QIcon::fromTheme("omarchy-mdview", QIcon(":/omarchy-mdview.svg")));

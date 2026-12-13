@@ -18,6 +18,7 @@
 
 #include "backend.h"
 #include "desktopapps.h"
+#include "diagrams.h"
 #include "filetree.h"
 #include "markdown.h"
 #include "theme.h"
@@ -315,6 +316,150 @@ private slots:
         QVERIFY2(checked, "a checked task");
         QVERIFY2(strike, "strikethrough");
         QVERIFY2(link, "an autolink in the accent");
+    }
+
+    void highlightsCodeByItsLanguage() {
+        QTextDocument document;
+        Markdown::Style style;
+        style.font.setPointSizeF(11);
+        style.foreground = QColor("#eeeeee");
+        style.syntax.keyword = QColor("#ff00ff");
+        style.syntax.string = QColor("#00ff00");
+        style.syntax.comment = QColor("#888888");
+        Markdown::render(&document,
+                         "```python\n# note\ndef greet():\n    return \"hi\"\n```\n\n"
+                         "```\nreturn \"plain\"\n```\n\n"
+                         "`return` inline\n",
+                         style);
+        // The color of the text at the start of `word` in the block holding it.
+        const auto colorOf = [&document](const QString &word, int nth = 0) {
+            int seen = 0;
+            for (QTextBlock block = document.begin(); block.isValid(); block = block.next()) {
+                const int at = block.text().indexOf(word);
+                if (at < 0 || seen++ < nth)
+                    continue;
+                QTextCursor cursor(&document);
+                cursor.setPosition(block.position() + at + 1);
+                return cursor.charFormat().foreground().color();
+            }
+            return QColor();
+        };
+        QCOMPARE(colorOf("def"), style.syntax.keyword);
+        QCOMPARE(colorOf("\"hi\""), style.syntax.string);
+        QCOMPARE(colorOf("# note"), style.syntax.comment);
+        // A fence without a language, and inline code, stay plain.
+        QVERIFY(colorOf("return", 1) != style.syntax.keyword);
+        QVERIFY(colorOf("return", 2) != style.syntax.keyword);
+
+        // Languages by extension and alias too.
+        Markdown::render(&document, "```js\nconst a = 1;\n```\n\n```sh\nif true; then :; fi\n```\n", style);
+        QCOMPARE(colorOf("const"), style.syntax.keyword);
+        QCOMPARE(colorOf("if true"), style.syntax.keyword);
+    }
+
+    void drawsMermaidBlocksAsTheyArrive() {
+        QTextDocument document;
+        Markdown::Style style;
+        style.font.setPointSizeF(12);
+        style.muted = QColor("#777777");
+        style.maxImageWidth = 300;
+        Markdown::Diagram answer;
+        QStringList asked;
+        style.diagram = [&](const QString &source) {
+            asked << source;
+            return answer;
+        };
+        const QString markdown = "# Flow\n\n```mermaid\ngraph TD\nA-->B\n```\n\nafter\n";
+        const auto images = [&document] {
+            int count = 0;
+            for (QTextBlock block = document.begin(); block.isValid(); block = block.next())
+                for (auto it = block.begin(); !it.atEnd(); ++it)
+                    count += it.fragment().charFormat().isImageFormat();
+            return count;
+        };
+
+        // Still being drawn: the source shows as code.
+        Markdown::render(&document, markdown, style);
+        QCOMPARE(asked, QStringList{"graph TD\nA-->B\n"});
+        QVERIFY(document.toPlainText().contains("A-->B"));
+        QCOMPARE(images(), 0);
+
+        // Drawn: an image in its place, scaled to the reading width.
+        answer.image = QImage(1200, 600, QImage::Format_ARGB32);
+        answer.image.fill(Qt::red);
+        answer.scale = 2;
+        Markdown::render(&document, markdown, style);
+        QVERIFY(!document.toPlainText().contains("A-->B"));
+        QVERIFY(document.toPlainText().contains("after"));
+        QCOMPARE(images(), 1);
+        for (QTextBlock block = document.begin(); block.isValid(); block = block.next())
+            for (auto it = block.begin(); !it.atEnd(); ++it)
+                if (it.fragment().charFormat().isImageFormat()) {
+                    const QTextImageFormat image = it.fragment().charFormat().toImageFormat();
+                    QCOMPARE(image.width(), 300.0);
+                    QCOMPARE(image.height(), 150.0);
+                    QVERIFY(!document.resource(QTextDocument::ImageResource, QUrl(image.name())).isNull());
+                }
+
+        // Failed: the code stays, with why below it.
+        answer = Markdown::Diagram();
+        answer.error = "Parse error on line 2";
+        Markdown::render(&document, markdown, style);
+        QVERIFY(document.toPlainText().contains("A-->B"));
+        QVERIFY(document.toPlainText().contains("Parse error on line 2"));
+    }
+
+    void keepsFencesOneAfterAnotherApart() {
+        // Qt's parser leaves nothing between two fences that touch, so each
+        // is told apart by its lines in the source: in a list, in a quote,
+        // with tildes, and empty.
+        QTextDocument document;
+        Markdown::Style style;
+        style.font.setPointSizeF(11);
+        style.codeBackground = QColor("#222222");
+        style.syntax.keyword = QColor("#ff00ff");
+        QStringList asked;
+        style.diagram = [&asked](const QString &source) {
+            asked << source;
+            return Markdown::Diagram();
+        };
+        Markdown::render(&document,
+                         "```mermaid\ngraph TD\nA-->B\n```\n"
+                         "```\n```\n"
+                         "~~~mermaid\nsequenceDiagram\n~~~\n"
+                         "```python\n\ndef f(): pass\n```\n"
+                         "- item\n\n  ```sh\n  ls\n  ```\n\n"
+                         "> ```c\n> int x;\n> ```\n",
+                         style);
+        // From the end, so earlier positions hold.
+        QCOMPARE(asked, (QStringList{"sequenceDiagram\n", "graph TD\nA-->B\n"}));
+        int codeFrames = 0;
+        for (QTextFrame *frame : document.rootFrame()->childFrames())
+            codeFrames += frame->frameFormat().background().color() == style.codeBackground;
+        // Both diagrams still drawing, so code, and python, sh and c.
+        QCOMPARE(codeFrames, 5);
+    }
+
+    void drawsMermaidWithTheRealRenderer() {
+        Diagrams diagrams;
+        QSignalSpy ready(&diagrams, &Diagrams::ready);
+        const Diagrams::Look look{QColor("#101010"), QColor("#eeeeee"), QColor("#999999"), QColor("#ffcc00"),
+                                  QColor("#222222"), QColor("#444444"), QString()};
+        QVERIFY(diagrams.diagram("graph LR\n  A[Start] --> B[\"100%1 done\"]\n", look).image.isNull());
+        QVERIFY(diagrams.diagram("graph LR\n  A[Start] -->\n", look).error.isEmpty());
+        QCOMPARE(diagrams.pending(), 2);
+        QTRY_COMPARE_WITH_TIMEOUT(diagrams.pending(), 0, 60000);
+        QVERIFY(ready.count() >= 1);
+
+        const Markdown::Diagram drawn = diagrams.diagram("graph LR\n  A[Start] --> B[\"100%1 done\"]\n", look);
+        QVERIFY2(drawn.error.isEmpty(), qPrintable(drawn.error));
+        QVERIFY(!drawn.image.isNull());
+        QVERIFY(drawn.image.width() > drawn.image.height());
+        // Drawn on a transparent background, in the look's colors.
+        QCOMPARE(qAlpha(drawn.image.pixel(0, 0)), 0);
+        const Markdown::Diagram broken = diagrams.diagram("graph LR\n  A[Start] -->\n", look);
+        QVERIFY(broken.image.isNull());
+        QVERIFY(!broken.error.isEmpty());
     }
 
     void findsTheAppsThatOpenMarkdown() {
@@ -782,5 +927,13 @@ private slots:
     }
 };
 
-QTEST_MAIN(MarkdownViewerTests)
+// QTEST_MAIN, with the attribute the app sets for Qt WebEngine first.
+int main(int argc, char *argv[]) {
+    QCoreApplication::setAttribute(Qt::AA_ShareOpenGLContexts);
+    QGuiApplication app(argc, argv);
+    app.setAttribute(Qt::AA_Use96Dpi, true);
+    QTEST_SET_MAIN_SOURCE_PATH
+    MarkdownViewerTests tests;
+    return QTest::qExec(&tests, argc, argv);
+}
 #include "omarchy-mdview_tests.moc"

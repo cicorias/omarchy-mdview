@@ -3,8 +3,8 @@
 ![Markdown Viewer reading a folder of notes](docs/screenshot.png)
 
 Reads a folder of Markdown files the way GitHub shows them: tables, task
-lists, strikethrough, autolinks, code blocks, and quotes, in the colors of the
-Omarchy theme. A navigator on the left shows the folder's subfolders and
+lists, strikethrough, autolinks, code blocks highlighted by language, quotes,
+and Mermaid diagrams, in the colors of the Omarchy theme. A navigator on the left shows the folder's subfolders and
 Markdown files; folders with nothing to read are left out. A file that changes
 on disk is shown again as soon as it is saved, and links to other Markdown
 files and to headings open right here, with back and forward.
@@ -12,6 +12,19 @@ files and to headings open right here, with back and forward.
 It never changes a file. To edit one, right-click it (or press Menu) to open
 its folder in the file manager, open it in the default app for Markdown, or
 pick any app installed for Markdown or text, VS Code included.
+
+## Code and diagrams
+
+A fenced code block with a language (```` ```python ````, ```` ```ts ````,
+```` ```sh ````, and the hundreds of others KDE's editors know) is highlighted
+in the theme's colors. A ```` ```mermaid ```` block is drawn as its diagram
+(flowcharts, sequence, class, state, ER, Gantt, and the rest), in the theme's
+colors too; until it is drawn, or if it can't be, its source shows, with what
+went wrong below it.
+
+Diagrams are drawn by the [Mermaid](https://mermaid.js.org) library bundled
+in the app, in a hidden Qt WebEngine page that starts with the first diagram
+and can load nothing from the network or the disk.
 
 ## Install
 
@@ -72,6 +85,11 @@ cmake --install build --prefix ~/.local   # put it in the app launcher
 ```
 
 C++ and Qt Quick, built with CMake into one binary. Markdown is parsed by Qt's
-own GitHub dialect, so there is no browser engine. It follows the Omarchy
-theme and language live, and runs on any Linux desktop, falling back to a dark
-palette without Omarchy.
+own GitHub dialect and laid out as rich text; code is highlighted with KDE's
+syntax-highlighting, and only Mermaid diagrams need Qt WebEngine. It follows
+the Omarchy theme and language live, and runs on any Linux desktop, falling
+back to a dark palette without Omarchy.
+
+Mermaid is vendored as `src/mermaid/mermaid.min.js` (MIT, its license and
+version beside it); to update it, replace that file from the `mermaid` npm
+package's `dist/` and its `VERSION`.
