@@ -40,3 +40,5 @@ install(TARGETS omarchy-mdview RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(FILES share/omarchy-mdview.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
 install(FILES share/omarchy-mdview.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)
 install(FILES LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/omarchy-mdview)
+# Mermaid is compiled into the binary, so its MIT notice ships beside the app's.
+install(FILES src/mermaid/LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/omarchy-mdview RENAME mermaid-LICENSE)
