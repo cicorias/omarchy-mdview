@@ -81,7 +81,7 @@ int main(int argc, char *argv[]) {
     QCoreApplication::setAttribute(Qt::AA_ShareOpenGLContexts);
     QGuiApplication app(argc, argv);
     app.setApplicationName("omarchy-mdview");
-    app.setApplicationVersion("0.2.0");
+    app.setApplicationVersion("0.2.1");
 
     // The compiled-in icon covers a run from build/, and needs qt6-svg's icon engine.
     app.setWindowIcon(QIcon::fromTheme("omarchy-mdview", QIcon(":/omarchy-mdview.svg")));

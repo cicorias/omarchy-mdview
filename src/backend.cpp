@@ -59,6 +59,7 @@ Backend::Backend(Theme *theme, FilePicker *picker, const QString &settingsFile, 
         connect(m_theme, &Theme::changed, this, [this] { render(true); });
     // A diagram drawn shows in place of its code.
     connect(&m_diagrams, &Diagrams::ready, this, [this] { render(true); });
+    connect(&m_codeColors, &CodeColors::ready, this, [this] { render(true); });
 }
 
 Backend::~Backend() = default;
@@ -281,21 +282,26 @@ void Backend::render(bool samePlace) {
     style.border = mix(style.foreground, background, 0.22);
     style.maxImageWidth = m_readingWidth;
 
-    // Code in the theme's terminal colors, as its editors show it.
+    // Code in the theme's 16 terminal colors, as bat shows it in the
+    // terminal: black is too dark to read on the page, so it is muted.
     const QVariantMap colors = m_theme ? m_theme->colors() : QVariantMap();
-    const auto color = [&colors](const char *name, const char *fallback) {
-        const QColor value = colors.value(QLatin1String(name)).value<QColor>();
-        return value.isValid() ? value : QColor(fallback);
+    const auto color = [&colors](const QString &name, const QColor &fallback) {
+        const QColor value = colors.value(name).value<QColor>();
+        return value.isValid() ? value : fallback;
     };
-    style.syntax.keyword = color("magenta", "#c678dd");
-    style.syntax.type = color("yellow", "#e5c07b");
-    style.syntax.string = color("green", "#98c379");
-    style.syntax.number = color("orange", "#d19a66");
-    style.syntax.comment = mix(style.foreground, background, 0.5);
-    style.syntax.function = color("blue", "#61afef");
-    style.syntax.builtin = color("cyan", "#56b6c2");
-    style.syntax.preprocessor = color("cyan", "#56b6c2");
-    style.syntax.error = color("red", "#e06c75");
+    static const char *names[] = {"muted", "red", "green", "yellow", "blue", "magenta", "cyan", "foreground"};
+    static const char *fallbacks[] = {"#5c5c66", "#f7768e", "#9ece6a", "#e0af68", "#7aa2f7", "#bb9af7", "#7dcfff", "#e6e6e9"};
+    QList<QColor> terminal(16);
+    for (int i = 0; i < 8; ++i) {
+        terminal[i] = i == 7 ? style.foreground : color(names[i], QColor(fallbacks[i]));
+        // The bright ones are the theme's own when it has them.
+        terminal[i + 8] = color(QStringLiteral("color%1").arg(i + 8), terminal[i]);
+    }
+    terminal[8] = color("muted", terminal[0]);
+    style.terminal = terminal;
+    style.highlight = [this](const QString &language, const QString &code) {
+        return m_codeColors.spans(language, code);
+    };
 
     const Diagrams::Look look{background, style.foreground, style.muted, style.accent,
                               style.codeBackground,  style.border,     style.font.family()};

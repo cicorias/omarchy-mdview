@@ -1,11 +1,5 @@
 #include "markdown.h"
 
-#include <KSyntaxHighlighting/AbstractHighlighter>
-#include <KSyntaxHighlighting/Definition>
-#include <KSyntaxHighlighting/Format>
-#include <KSyntaxHighlighting/Repository>
-#include <KSyntaxHighlighting/State>
-#include <KSyntaxHighlighting/Theme>
 #include <QCoreApplication>
 #include <climits>
 #include <QDir>
@@ -22,8 +16,6 @@
 namespace Markdown {
 
 namespace {
-
-namespace KSH = KSyntaxHighlighting;
 
 // For tr(): the renderer's few words go through the app's catalogs too.
 struct Text {
@@ -48,105 +40,6 @@ QString language(const QTextBlockFormat &format) {
 
 bool isMermaid(const QTextBlockFormat &format) {
     return isCode(format) && language(format) == QLatin1String("mermaid");
-}
-
-// Loading the syntax definitions' index takes a moment, so it happens once,
-// the first time code is highlighted.
-KSH::Repository &repository() {
-    static KSH::Repository repository;
-    return repository;
-}
-
-// The syntax for a fence's language, by name (python, Rust), by extension
-// (py, rs, ts), or by file name (Dockerfile, Makefile).
-KSH::Definition definitionFor(const QString &name) {
-    static const QHash<QString, QString> aliases{
-        {"shell", "sh"}, {"console", "sh"}, {"shellsession", "sh"}, {"c++", "cpp"}, {"golang", "go"},
-        {"jsonc", "json"}, {"objc", "m"}, {"objective-c", "m"}, {"terraform", "tf"}, {"hcl", "tf"},
-    };
-    if (name.isEmpty() || name == QLatin1String("text") || name == QLatin1String("plaintext")
-        || name == QLatin1String("txt"))
-        return {};
-    KSH::Repository &repo = repository();
-    KSH::Definition definition = repo.definitionForName(name);
-    if (!definition.isValid())
-        definition = repo.definitionForFileName("file." + aliases.value(name, name));
-    if (!definition.isValid())
-        definition = repo.definitionForFileName(name);
-    return definition;
-}
-
-// Highlights one line at a time, keeping what it found for render() to color.
-class Highlighter : public KSH::AbstractHighlighter {
-public:
-    struct Span {
-        int offset, length;
-        KSH::Theme::TextStyle style;
-    };
-
-    KSH::State line(const QString &text, const KSH::State &state) {
-        m_spans.clear();
-        return highlightLine(text, state);
-    }
-    const QList<Span> &spans() const { return m_spans; }
-
-protected:
-    void applyFormat(int offset, int length, const KSH::Format &format) override {
-        if (length > 0)
-            m_spans.append({offset, length, format.textStyle()});
-    }
-
-private:
-    QList<Span> m_spans;
-};
-
-QColor colorFor(KSH::Theme::TextStyle style, const Syntax &syntax) {
-    using T = KSH::Theme;
-    switch (style) {
-    case T::Keyword:
-    case T::ControlFlow:
-        return syntax.keyword;
-    case T::DataType:
-    case T::Attribute:
-        return syntax.type;
-    case T::String:
-    case T::VerbatimString:
-    case T::SpecialString:
-    case T::Char:
-    case T::SpecialChar:
-        return syntax.string;
-    case T::DecVal:
-    case T::BaseN:
-    case T::Float:
-    case T::Constant:
-        return syntax.number;
-    case T::Comment:
-    case T::Documentation:
-    case T::Annotation:
-    case T::CommentVar:
-    case T::RegionMarker:
-    case T::Information:
-        return syntax.comment;
-    case T::Function:
-        return syntax.function;
-    case T::BuiltIn:
-    case T::Extension:
-    case T::Variable:
-        return syntax.builtin;
-    case T::Preprocessor:
-    case T::Import:
-        return syntax.preprocessor;
-    case T::Alert:
-    case T::Error:
-    case T::Warning:
-        return syntax.error;
-    default:
-        return {};
-    }
-}
-
-bool isComment(KSH::Theme::TextStyle style) {
-    return style == KSH::Theme::Comment || style == KSH::Theme::Documentation || style == KSH::Theme::CommentVar;
 }
 
 int quoteLevel(const QTextBlockFormat &format) {
@@ -388,13 +281,44 @@ void render(QTextDocument *document, const QString &markdown, const Style &style
     };
     QList<Change> changes;
     QList<QPair<int, QTextBlockFormat>> blocks;
-    // Code is highlighted line by line, each line carrying on from the last
-    // of the same fence.
-    const bool highlight = style.syntax.keyword.isValid();
-    Highlighter highlighter;
-    KSH::State state;
+    // Each fence with a language is highlighted whole: its lines joined, as
+    // in the source, and the spans that come back mapped onto its blocks.
+    const bool highlight = bool(style.highlight) && style.terminal.size() >= 16;
+    QList<int> fenceStarts; // the fence's blocks' positions, line by line
+    QString fenceSource, fenceLanguage;
     int fence = 0;
-    bool highlighting = false;
+    const auto colorFence = [&] {
+        if (fenceLanguage.isEmpty() || fenceStarts.isEmpty())
+            return;
+        // Each line's offset in the joined source.
+        QList<int> lineOffsets;
+        int offset = 0;
+        for (qsizetype i = 0; i < fenceStarts.size(); ++i) {
+            lineOffsets << offset;
+            offset = int(fenceSource.indexOf('\n', offset)) + 1;
+        }
+        for (const CodeSpan &span : style.highlight(fenceLanguage, fenceSource)) {
+            QTextCharFormat format;
+            if (span.color >= 0 && span.color < 16)
+                format.setForeground(style.terminal.at(span.color));
+            if (span.bold)
+                format.setFontWeight(QFont::Bold);
+            if (span.italic)
+                format.setFontItalic(true);
+            if (span.underline)
+                format.setFontUnderline(true);
+            if (format.propertyCount() == 0)
+                continue;
+            // A span may cross lines; each line gets its part.
+            for (qsizetype line = 0; line < lineOffsets.size(); ++line) {
+                const int lineStart = lineOffsets.at(line);
+                const int lineEnd = line + 1 < lineOffsets.size() ? lineOffsets.at(line + 1) - 1 : int(fenceSource.size());
+                const int from = qMax(span.offset, lineStart), to = qMin(span.offset + span.length, lineEnd);
+                if (from < to)
+                    changes.append({fenceStarts.at(line) + from - lineStart, fenceStarts.at(line) + to - lineStart, format});
+            }
+        }
+    };
     for (QTextBlock block = document->begin(); block.isValid(); block = block.next()) {
         QTextBlockFormat blockFormat = block.blockFormat();
         const bool code = isCode(blockFormat);
@@ -457,26 +381,20 @@ void render(QTextDocument *document, const QString &markdown, const Style &style
 
         const int blockFence = code && highlight ? blockFormat.intProperty(FenceProperty) : 0;
         if (blockFence != fence) {
+            colorFence();
             fence = blockFence;
-            state = KSH::State();
-            const KSH::Definition definition = fence > 0 ? definitionFor(language(blockFormat)) : KSH::Definition();
-            highlighter.setDefinition(definition);
-            highlighting = definition.isValid();
+            fenceStarts.clear();
+            fenceSource.clear();
+            fenceLanguage = fence > 0 ? language(blockFormat) : QString();
         }
-        if (highlighting) {
-            state = highlighter.line(block.text(), state);
-            for (const Highlighter::Span &span : highlighter.spans()) {
-                const QColor color = colorFor(span.style, style.syntax);
-                if (!color.isValid())
-                    continue;
-                QTextCharFormat format;
-                format.setForeground(color);
-                if (isComment(span.style))
-                    format.setFontItalic(true);
-                changes.append({block.position() + span.offset, block.position() + span.offset + span.length, format});
-            }
+        if (fence > 0) {
+            if (!fenceStarts.isEmpty())
+                fenceSource += '\n';
+            fenceStarts << block.position();
+            fenceSource += block.text();
         }
     }
+    colorFence();
 
     QTextCursor cursor(document);
     cursor.beginEditBlock();

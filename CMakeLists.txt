@@ -10,8 +10,6 @@ if(NOT CMAKE_BUILD_TYPE)
 endif()
 
 find_package(Qt6 REQUIRED COMPONENTS Core Gui Network Qml Quick QuickControls2 DBus WebEngineCore Test)
-# Code blocks are highlighted with KDE's syntax definitions (Arch: syntax-highlighting).
-find_package(KF6SyntaxHighlighting REQUIRED)
 
 # Everything but main.cpp, shared by the app and the tests, so each source
 # compiles once and a new file in src/ needs no line here.
@@ -20,8 +18,7 @@ list(REMOVE_ITEM omarchy-mdview_sources ${CMAKE_SOURCE_DIR}/src/main.cpp)
 add_library(omarchy-mdview_core STATIC ${omarchy-mdview_sources})
 target_include_directories(omarchy-mdview_core PUBLIC src)
 target_link_libraries(omarchy-mdview_core PUBLIC
-  Qt6::Core Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::DBus Qt6::WebEngineCore
-  KF6::SyntaxHighlighting)
+  Qt6::Core Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::DBus Qt6::WebEngineCore)
 target_compile_options(omarchy-mdview_core PUBLIC -Wall -Wextra)
 
 add_executable(omarchy-mdview src/main.cpp src/resources.qrc)

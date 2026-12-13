@@ -3,6 +3,7 @@
 #include <QColor>
 #include <QFont>
 #include <QImage>
+#include <QList>
 #include <QString>
 #include <functional>
 
@@ -22,17 +23,15 @@ struct Diagram {
     QString error;
 };
 
-// The colors code is highlighted in, by what the text is.
-struct Syntax {
-    QColor keyword;
-    QColor type;
-    QColor string;
-    QColor number;
-    QColor comment;
-    QColor function;
-    QColor builtin;
-    QColor preprocessor;
-    QColor error;
+// A run of highlighted code: its offset and length in the code, and how it
+// shows; color is one of the 16 terminal colors, or -1 for the code's own.
+struct CodeSpan {
+    int offset = 0;
+    int length = 0;
+    int color = -1;
+    bool bold = false;
+    bool italic = false;
+    bool underline = false;
 };
 
 struct Style {
@@ -44,9 +43,11 @@ struct Style {
     QColor border;
     // Images wider than this are scaled down to fit; 0 leaves them be.
     int maxImageWidth = 0;
-    // Fenced code with a language is highlighted in these; unset colors
-    // leave code plain.
-    Syntax syntax;
+    // The theme's 16 terminal colors, which highlighted code is shown in.
+    QList<QColor> terminal;
+    // Highlights a fence's code in its language, as spans over the code;
+    // none leaves it plain, as does no function at all.
+    std::function<QList<CodeSpan>(const QString &language, const QString &code)> highlight;
     // Draws a ```mermaid block; without it the block shows as code.
     std::function<Diagram(const QString &source)> diagram;
 };

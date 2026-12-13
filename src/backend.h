@@ -10,6 +10,7 @@
 #include <functional>
 #include <memory>
 
+#include "codecolors.h"
 #include "desktopapps.h"
 #include "diagrams.h"
 #include "filetree.h"
@@ -70,6 +71,8 @@ public:
     void attachDocument(QTextDocument *document);
     // Draws the document's Mermaid diagrams; tests wait on it.
     Diagrams *diagrams() { return &m_diagrams; }
+    // Highlights the document's code; tests wait on it.
+    CodeColors *codeColors() { return &m_codeColors; }
     // The width the text is laid out in, which wide images are scaled to.
     Q_INVOKABLE void setReadingWidth(int width);
 
@@ -139,6 +142,7 @@ private:
     DesktopApps m_apps;
     FileTree m_tree;
     Diagrams m_diagrams;
+    CodeColors m_codeColors;
     QPointer<QTextDocument> m_document;
     QString m_currentFile;
     QString m_markdown;

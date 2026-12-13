@@ -16,8 +16,9 @@ pick any app installed for Markdown or text, VS Code included.
 ## Code and diagrams
 
 A fenced code block with a language (```` ```python ````, ```` ```ts ````,
-```` ```sh ````, and the hundreds of others KDE's editors know) is highlighted
-in the theme's colors. A ```` ```mermaid ```` block is drawn as its diagram
+```` ```sh ````, and the rest [bat](https://github.com/sharkdp/bat) knows) is
+highlighted by bat, which every Omarchy install has, in the theme's terminal
+colors. Without bat, code shows plain. A ```` ```mermaid ```` block is drawn as its diagram
 (flowcharts, sequence, class, state, ER, Gantt, and the rest), in the theme's
 colors too; until it is drawn, or if it can't be, its source shows, with what
 went wrong below it.
@@ -85,8 +86,10 @@ cmake --install build --prefix ~/.local   # put it in the app launcher
 ```
 
 C++ and Qt Quick, built with CMake into one binary. Markdown is parsed by Qt's
-own GitHub dialect and laid out as rich text; code is highlighted with KDE's
-syntax-highlighting, and only Mermaid diagrams need Qt WebEngine. It follows
+own GitHub dialect and laid out as rich text; code is highlighted by bat, and
+only Mermaid diagrams need Qt WebEngine. On Omarchy, everything it needs to
+build and run is already installed, so the installer above asks for no
+password. It follows
 the Omarchy theme and language live, and runs on any Linux desktop, falling
 back to a dark palette without Omarchy.
 

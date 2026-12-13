@@ -17,6 +17,7 @@
 #include <QtTest>
 
 #include "backend.h"
+#include "codecolors.h"
 #include "desktopapps.h"
 #include "diagrams.h"
 #include "filetree.h"
@@ -323,38 +324,102 @@ private slots:
         Markdown::Style style;
         style.font.setPointSizeF(11);
         style.foreground = QColor("#eeeeee");
-        style.syntax.keyword = QColor("#ff00ff");
-        style.syntax.string = QColor("#00ff00");
-        style.syntax.comment = QColor("#888888");
+        for (int i = 0; i < 16; ++i)
+            style.terminal << QColor::fromHsv(i * 20, 200, 200);
+        // Colors "return" magenta and a span over two lines green, and says
+        // what it was asked.
+        QStringList asked;
+        style.highlight = [&asked](const QString &language, const QString &code) {
+            asked << language + ":" + code;
+            QList<Markdown::CodeSpan> spans;
+            if (const int at = int(code.indexOf("return")); at >= 0)
+                spans.append({at, 6, 5, true, false, false});
+            if (const int at = int(code.indexOf("\"\"\"")); at >= 0)
+                spans.append({at, int(code.lastIndexOf("\"\"\"")) + 3 - at, 2, false, true, false});
+            return spans;
+        };
         Markdown::render(&document,
-                         "```python\n# note\ndef greet():\n    return \"hi\"\n```\n\n"
-                         "```\nreturn \"plain\"\n```\n\n"
+                         "```Python title=\"x\"\ndef f():\n    return 1\n```\n"
+                         "```py\n\"\"\"one\ntwo\"\"\"\n```\n\n"
+                         "```\nreturn plain\n```\n\n"
                          "`return` inline\n",
                          style);
-        // The color of the text at the start of `word` in the block holding it.
-        const auto colorOf = [&document](const QString &word, int nth = 0) {
+        // A fence's lines joined as in the source, in its language; not a
+        // fence without one, nor inline code.
+        QCOMPARE(asked, (QStringList{"python:def f():\n    return 1", "py:\"\"\"one\ntwo\"\"\""}));
+
+        const auto formatAt = [&document](const QString &word, int nth = 0) {
             int seen = 0;
             for (QTextBlock block = document.begin(); block.isValid(); block = block.next()) {
-                const int at = block.text().indexOf(word);
+                const int at = int(block.text().indexOf(word));
                 if (at < 0 || seen++ < nth)
                     continue;
                 QTextCursor cursor(&document);
                 cursor.setPosition(block.position() + at + 1);
-                return cursor.charFormat().foreground().color();
+                return cursor.charFormat();
             }
-            return QColor();
+            return QTextCharFormat();
         };
-        QCOMPARE(colorOf("def"), style.syntax.keyword);
-        QCOMPARE(colorOf("\"hi\""), style.syntax.string);
-        QCOMPARE(colorOf("# note"), style.syntax.comment);
-        // A fence without a language, and inline code, stay plain.
-        QVERIFY(colorOf("return", 1) != style.syntax.keyword);
-        QVERIFY(colorOf("return", 2) != style.syntax.keyword);
+        QCOMPARE(formatAt("return").foreground().color(), style.terminal.at(5));
+        QCOMPARE(formatAt("return").fontWeight(), int(QFont::Bold));
+        QVERIFY(formatAt("def").foreground().color() != style.terminal.at(5));
+        // Both lines of the span, and not past it.
+        QCOMPARE(formatAt("one").foreground().color(), style.terminal.at(2));
+        QCOMPARE(formatAt("two").foreground().color(), style.terminal.at(2));
+        QVERIFY(formatAt("two").fontItalic());
+        QVERIFY(formatAt("return", 1).foreground().color() != style.terminal.at(5));
+        QVERIFY(formatAt("return", 2).foreground().color() != style.terminal.at(5));
+    }
 
-        // Languages by extension and alias too.
-        Markdown::render(&document, "```js\nconst a = 1;\n```\n\n```sh\nif true; then :; fi\n```\n", style);
-        QCOMPARE(colorOf("const"), style.syntax.keyword);
-        QCOMPARE(colorOf("if true"), style.syntax.keyword);
+    void readsBatsColors() {
+        QString text;
+        auto spans = CodeColors::parse("\x1b[35mdef\x1b[0m f\x1b[1;34m(x)\x1b[0m \x1b[3;90m# c\x1b[0m\n", &text);
+        QCOMPARE(text, QString("def f(x) # c\n"));
+        QCOMPARE(spans.size(), 3);
+        QCOMPARE(spans[0].offset, 0);
+        QCOMPARE(spans[0].length, 3);
+        QCOMPARE(spans[0].color, 5);
+        QCOMPARE(spans[1].offset, 5);
+        QCOMPARE(spans[1].color, 4);
+        QVERIFY(spans[1].bold);
+        QCOMPARE(spans[2].color, 8);
+        QVERIFY(spans[2].italic);
+        // 256-color indexes past the 16, and 24-bit colors, stay plain.
+        spans = CodeColors::parse("\x1b[38;5;200ma\x1b[38;2;1;2;3mb\x1b[38;5;3mc\x1b[0m", &text);
+        QCOMPARE(text, QString("abc"));
+        QCOMPARE(spans.size(), 1);
+        QCOMPARE(spans[0].offset, 2);
+        QCOMPARE(spans[0].color, 3);
+        // Not what bat writes: nothing.
+        CodeColors::parse("a\x1b]0;title\x07", &text);
+        QVERIFY(text.isNull());
+    }
+
+    void highlightsWithTheRealBat() {
+        CodeColors colors;
+        if (!colors.available())
+            QSKIP("bat isn't installed");
+        QSignalSpy ready(&colors, &CodeColors::ready);
+        const QString code = "def greet(name):\n\treturn f\"hi {name}\"  # ünïcode";
+        QVERIFY(colors.spans("python", code).isEmpty());
+        QVERIFY(colors.spans("no-such-language", code).isEmpty());
+        QCOMPARE(colors.pending(), 2);
+        QTRY_COMPARE_WITH_TIMEOUT(colors.pending(), 0, 10000);
+        QTRY_VERIFY(ready.count() >= 1);
+        const QList<Markdown::CodeSpan> spans = colors.spans("python", code);
+        QVERIFY(!spans.isEmpty());
+        bool keyword = false;
+        for (const Markdown::CodeSpan &span : spans) {
+            QVERIFY(span.offset >= 0 && span.offset + span.length <= code.size() + 1);
+            keyword = keyword || (code.mid(span.offset, span.length) == "def" && span.color >= 0);
+        }
+        QVERIFY2(keyword, "def colored");
+        QVERIFY(colors.spans("no-such-language", code).isEmpty());
+        QCOMPARE(colors.pending(), 0);
+        // Fence names bat spells otherwise.
+        QVERIFY(colors.spans("shell", "if true; then echo; fi").isEmpty());
+        QTRY_COMPARE_WITH_TIMEOUT(colors.pending(), 0, 10000);
+        QVERIFY(!colors.spans("shell", "if true; then echo; fi").isEmpty());
     }
 
     void drawsMermaidBlocksAsTheyArrive() {
@@ -417,7 +482,6 @@ private slots:
         Markdown::Style style;
         style.font.setPointSizeF(11);
         style.codeBackground = QColor("#222222");
-        style.syntax.keyword = QColor("#ff00ff");
         QStringList asked;
         style.diagram = [&asked](const QString &source) {
             asked << source;
